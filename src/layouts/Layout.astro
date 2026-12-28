@@ -48,7 +48,7 @@ const path = Astro.url.pathname;
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#0b131c" />
+  <meta name="theme-color" content="#14110d" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500..900&family=Hanken+Grotesk:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet" />
@@ -57,10 +57,10 @@ const path = Astro.url.pathname;
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 
     :root {
-      --dark:   #0b131c;
-      --dark2:  #0f1925;
-      --dark3:  #13202f;
-      --dark4:  #1a2c40;
+      --dark:   #14110d;
+      --dark2:  #1a1611;
+      --dark3:  #231d16;
+      --dark4:  #2e271e;
       --cream:  #f2e9d8;
       --cream2: #ddd0b8;
       --cream3: #9d8f76;
@@ -78,7 +78,7 @@ const path = Astro.url.pathname;
       --text3:  rgba(242,233,216,0.32);
       --border:  rgba(242,233,216,0.16);
       --border2: rgba(242,233,216,0.07);
-      --glass:   rgba(20,27,37,0.72);
+      --glass:   rgba(30,26,20,0.72);
       --glass2:  rgba(242,233,216,0.06);
       --max:    1180px;
       --nav-h:  72px;
@@ -126,25 +126,20 @@ const path = Astro.url.pathname;
     /* ─────────── AMBIENT BACKGROUND (fixed, behind everything) ─────────── */
     .ambient {
       position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none;
-      /* base is no longer flat cold-blue: cool at top → warm at the bottom,
-         with a warm amber glow and a per-page accent wash layered in */
+      /* warm near-black base with a faint amber glow low on the page */
       background:
-        radial-gradient(120% 78% at 84% 104%, rgba(255,173,92,0.12), transparent 58%),
-        radial-gradient(95% 62% at 6% -6%, rgba(var(--page-rgb),0.12), transparent 56%),
-        linear-gradient(168deg, #101a28 0%, #11151b 38%, #15120d 100%);
+        radial-gradient(120% 78% at 84% 104%, rgba(255,173,92,0.07), transparent 58%),
+        radial-gradient(95% 62% at 6% -6%, rgba(255,214,160,0.06), transparent 56%),
+        linear-gradient(168deg, #18140f 0%, #14110d 40%, #100d0a 100%);
     }
-    /* Amber-forward warm field, blue still present, white sparkle details.
-       Orbs are STATIC (no animation) — keeps the look but avoids continuous
-       full-viewport compositing that janks older GPUs. */
+    /* Static orbs (no animation), so nothing composites continuously on older GPUs */
     .ambient .orb { position: absolute; border-radius: 50%; filter: blur(56px); opacity: 0.35 }
-    /* one blue anchor (keeps the brand cool present, but not dominant) */
     .ambient .o1 { top: -12%; left: -6%; width: 44vw; height: 44vw;
       background: radial-gradient(circle, rgba(242,233,216,0.16), transparent 66%); }
-    /* amber owns the bottom + corners */
     .ambient .o2 { bottom: -16%; right: -10%; width: 60vw; height: 60vw;
-      background: radial-gradient(circle, rgba(255,176,92,0.22), transparent 64%); }
+      background: radial-gradient(circle, rgba(255,176,92,0.1), transparent 64%); }
     .ambient .o4 { top: -10%; right: 0%; width: 50vw; height: 50vw;
-      background: radial-gradient(circle, rgba(255,201,128,0.2), transparent 62%); }
+      background: radial-gradient(circle, rgba(255,201,128,0.08), transparent 62%); }
     /* warm + white horizon glow at the very top of the page */
     .ambient::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 42vh;
       background: linear-gradient(to bottom, rgba(255,228,190,0.03) 0%, transparent 60%); }
@@ -183,14 +178,14 @@ const path = Astro.url.pathname;
     /* ─────────── NAV ─────────── */
     nav {
       position: fixed; top: 0; width: 100%; z-index: 200;
-      background: rgba(11, 19, 28, 0.55);
+      background: rgba(20,17,13, 0.55);
       backdrop-filter: blur(26px);
       -webkit-backdrop-filter: blur(26px);
       border-bottom: 1px solid transparent;
       transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
     }
     nav.scrolled {
-      background: rgba(9, 15, 23, 0.82);
+      background: rgba(16,13,10, 0.82);
       border-bottom-color: rgba(242,233,216,0.12);
       box-shadow: 0 8px 40px rgba(0,0,0,0.55);
     }
@@ -281,7 +276,7 @@ const path = Astro.url.pathname;
     /* ─────────── MOBILE MENU (full overlay) ─────────── */
     .mobile-menu {
       position: fixed; inset: 0; z-index: 190;
-      background: rgba(8, 13, 20, 0.7);
+      background: rgba(14,12,9, 0.7);
       backdrop-filter: blur(30px);
       -webkit-backdrop-filter: blur(30px);
       padding: calc(var(--nav-h) + 1.5rem) 1.75rem 2rem;
@@ -356,7 +351,7 @@ const path = Astro.url.pathname;
     /* subtle gradient border via masked pseudo */
     .glass-grad::before {
       content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
-      background: linear-gradient(135deg, rgba(255,255,255,0.16), rgba(var(--page-rgb),0.14) 30%, transparent 60%);
+      background: linear-gradient(135deg, rgba(255,244,225,0.16), rgba(255,244,225,0.05) 30%, transparent 60%);
       -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
       -webkit-mask-composite: xor; mask-composite: exclude;
       pointer-events: none; z-index: 2;
@@ -431,7 +426,7 @@ const path = Astro.url.pathname;
     /* page-accent glow */
     .page-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none;
       background:
-        radial-gradient(ellipse 70% 55% at 50% -12%, rgba(var(--page-rgb),0.1) 0%, transparent 70%),
+        radial-gradient(ellipse 70% 55% at 50% -12%, rgba(255,214,160,0.07) 0%, transparent 70%),
         radial-gradient(ellipse 40% 40% at 88% 0%, rgba(255,255,255,0.05) 0%, transparent 60%); }
     .page-hero-inner { max-width: var(--max); margin: 0 auto; position: relative; z-index: 2 }
     .page-kicker {
@@ -467,7 +462,7 @@ const path = Astro.url.pathname;
     .order-overlay {
       position: fixed; inset: 0; z-index: 400;
       display: flex; align-items: center; justify-content: center; padding: 1.5rem;
-      background: rgba(6, 11, 18, 0.6);
+      background: rgba(10,8,6, 0.6);
       backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       opacity: 0; pointer-events: none; transition: opacity 0.32s ease;
     }
@@ -498,7 +493,7 @@ const path = Astro.url.pathname;
     }
     .order-field input, .order-field select, .order-field textarea {
       width: 100%; padding: 0.75rem 0.9rem;
-      background: rgba(11,19,28,0.6); border: 1px solid var(--border2); border-radius: var(--r-sm);
+      background: rgba(20,17,13,0.6); border: 1px solid var(--border2); border-radius: var(--r-sm);
       color: var(--cream); font-family: var(--font-sans); font-size: 0.9rem;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
@@ -528,7 +523,7 @@ const path = Astro.url.pathname;
     /* ─────────── CART DRAWER ─────────── */
     .cart-overlay {
       position: fixed; inset: 0; z-index: 410;
-      background: rgba(6, 11, 18, 0.6);
+      background: rgba(10,8,6, 0.6);
       backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
       opacity: 0; pointer-events: none; transition: opacity 0.32s ease;
     }
@@ -555,7 +550,7 @@ const path = Astro.url.pathname;
     }
     .cart-swatch {
       width: 52px; height: 52px; border-radius: var(--r-sm); overflow: hidden; flex-shrink: 0;
-      background: rgba(11,19,28,0.5); display: flex; align-items: center; justify-content: center;
+      background: rgba(20,17,13,0.5); display: flex; align-items: center; justify-content: center;
     }
     .cart-swatch img { width: 100%; height: 100%; object-fit: cover; display: block }
     .cart-item-info { display: flex; flex-direction: column; min-width: 0 }
@@ -1062,7 +1057,7 @@ const path = Astro.url.pathname;
           series: d.series || '',
           model: d.model || '',
           price: parseInt(d.price || '0', 10),
-          color: d.color || '#13202f',
+          color: d.color || '#231d16',
           image: d.image || '',
           engraving: d.engraving || '',
         });

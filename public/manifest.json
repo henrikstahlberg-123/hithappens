@@ -4,8 +4,8 @@
   "description": "Handgjorda premium-pukstockar från Sverige",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0d2a45",
-  "theme_color": "#0d2a45",
+  "background_color": "#14110d",
+  "theme_color": "#14110d",
   "icons": [
     {
       "src": "/icon-192.png",

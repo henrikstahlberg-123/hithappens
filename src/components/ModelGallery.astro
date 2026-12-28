@@ -179,7 +179,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   /* ── Sticky filters ── */
   .mg-filters {
     position: sticky; top: var(--nav-h); z-index: 100;
-    background: rgba(11,19,28,0.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    background: rgba(20,17,13,0.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
     border-block: 1px solid var(--border2);
   }
   .mg-filter-inner { max-width: var(--max); margin: 0 auto; padding: 0.7rem 1.75rem; display: flex; flex-direction: column; gap: 0.5rem }
@@ -195,7 +195,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   .mg-chip span { color: var(--text3); font-size: 0.75rem }
   .mg-chip:hover { border-color: rgba(242,233,216,0.25) }
   .mg-chip.is-on { background: var(--cream); color: var(--dark); border-color: var(--cream) }
-  .mg-chip.is-on span { color: rgba(11,19,28,0.55) }
+  .mg-chip.is-on span { color: rgba(20,17,13,0.55) }
   .mg-chip--sm { font-size: 0.8rem }
   .mg-more { display: none }
   .mg-more svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
@@ -251,7 +251,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   }
   .mv-top > * { pointer-events: auto }
   .mv-close, .mv-pos, .mv-arrow {
-    background: rgba(11,19,28,0.78); border: 1px solid rgba(242,233,216,0.16); color: var(--cream);
+    background: rgba(20,17,13,0.78); border: 1px solid rgba(242,233,216,0.16); color: var(--cream);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   }
   .mv-close { width: 44px; height: 44px; border-radius: 50%; font-size: 1.5rem; line-height: 1; cursor: pointer }
@@ -290,7 +290,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
     display: flex; align-items: center; justify-content: space-between; gap: 1rem;
     padding: 0.7rem 1rem calc(env(safe-area-inset-bottom, 0px) + 0.7rem);
-    background: rgba(11,19,28,0.96); border-top: 1px solid var(--border2);
+    background: rgba(20,17,13,0.96); border-top: 1px solid var(--border2);
   }
   .mv-bar-text { display: flex; flex-direction: column; min-width: 0 }
   .mv-bar-name { font-size: 0.78rem; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -339,7 +339,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   .eng-row label { display: block; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--text2); margin-bottom: 0.35rem }
   .eng-row label span { text-transform: none; letter-spacing: 0; color: var(--text3); font-weight: 400 }
   .eng-row input {
-    width: 100%; padding: 0.7rem 0.85rem; background: rgba(11,19,28,0.6); border: 1px solid var(--border2); border-radius: var(--r-sm);
+    width: 100%; padding: 0.7rem 0.85rem; background: rgba(20,17,13,0.6); border: 1px solid var(--border2); border-radius: var(--r-sm);
     color: var(--cream); font: 400 0.95rem var(--font-sans);
   }
   .eng-row input:focus { outline: none; border-color: rgba(242,233,216,0.6); box-shadow: 0 0 0 3px rgba(242,233,216,0.12) }
@@ -365,7 +365,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
       width: 54px; height: 54px; margin-top: -27px; border-radius: 50%; font-size: 1.2rem; cursor: pointer;
       transition: background 0.2s, opacity 0.2s;
     }
-    .mv-arrow:hover { background: rgba(26,44,64,0.9) }
+    .mv-arrow:hover { background: rgba(46,39,30,0.9) }
     .mv-arrow:disabled { opacity: 0.25; cursor: default }
     .mv-arrow--prev { left: 1.2rem }
     .mv-arrow--next { right: 1.2rem }
