@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import ModelGallery from '../../components/ModelGallery.astro';
 import { getCollection } from 'astro:content';
+import { srcsets } from '../../lib/images';
 
 export async function getStaticPaths() {
   const categories = await getCollection('productCategories');
@@ -13,14 +14,16 @@ export async function getStaticPaths() {
 
 const { category } = Astro.props;
 const isOther = category.key === 'ovrigt';
-const vibe = category.key === 'cymbalstockar' ? 'amber' : category.key === 'ovrigt' ? 'violet' : 'blue';
 
 const otherProducts = isOther
   ? (await getCollection('otherProducts')).sort((a, b) => a.data.order - b.data.order)
   : [];
+const prodPaths = otherProducts.flatMap(p => p.data.images);
+const prodImg = await srcsets(prodPaths, [480, 800, 1200]);
+const prodThumb = await srcsets(prodPaths, [160]);
 ---
 
-<Layout title={category.nameSv} vibe={vibe}>
+<Layout title={category.nameSv}>
   <div class="page-hero" style="min-height:auto;padding-bottom:2rem">
     <div class="page-hero-inner">
       <h1 data-en={category.nameEn}>{category.nameSv}</h1>
@@ -43,7 +46,7 @@ const otherProducts = isOther
                 <div class:list={['prod-media', { 'prod-media--empty': !imgs.length }]}>
                   {imgs.length ? (
                     <div class="prod-track" data-track>
-                      {imgs.map((src, i) => <img src={src} alt={`${p.data.nameSv}, bild ${i + 1} av ${imgs.length}`} loading="lazy" />)}
+                      {imgs.map((src, i) => <img {...prodImg[src]} sizes="(min-width: 820px) 50vw, 100vw" alt={`${p.data.nameSv}, bild ${i + 1} av ${imgs.length}`} loading="lazy" />)}
                     </div>
                   ) : (
                     <div class="prod-ph"><svg viewBox="-6 -6 298 314" aria-hidden="true"><polygon points="45,0 285,150 45,302 0,272 170,150 0,30" stroke-width="10" stroke-linejoin="round"/></svg></div>
@@ -80,7 +83,7 @@ const otherProducts = isOther
                         data-series="Övrigt"
                         data-price={price}
                         data-color={category.color}
-                        data-image={imgs[0] || ''}
+                        data-image={prodThumb[imgs[0]]?.src || ''}
                       >Lägg i varukorg →</button>
                     )}
                   </div>
@@ -135,12 +138,12 @@ const otherProducts = isOther
   .prod-price small { font-family: var(--font-sans); font-weight: 400; font-size: 0.8rem; color: var(--text3); margin-left: 0.35rem }
   .prod-opts { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.3rem }
   .prod-opt {
-    padding: 0.55rem 1rem; border-radius: 100px; cursor: pointer;
+    min-height: 44px; padding: 0 1.1rem; border-radius: 100px; cursor: pointer;
     border: 1px solid var(--border2); background: rgba(242,233,216,0.04); color: var(--cream2);
     font: 600 0.82rem var(--font-sans); transition: background 0.2s, color 0.2s, border-color 0.2s;
   }
   .prod-opt[aria-checked="true"] { background: var(--cream); color: var(--dark); border-color: var(--cream) }
-  .prod-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
+  .prod-opt:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px }
   @media (min-width: 820px) {
     .prod { grid-template-columns: 1.1fr 1fr }
     .prod-media { aspect-ratio: auto; min-height: 320px }

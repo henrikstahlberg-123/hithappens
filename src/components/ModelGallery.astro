@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import { HARDNESS, getModels } from '../lib/models';
+import { srcsets } from '../lib/images';
 
 interface Props {
   categoryKey: string;
@@ -13,6 +14,10 @@ const engravingPrice = siteEntry.data.engravingPriceSek;
 const inSeriesOrder = await getModels(categoryKey);
 // Models with photos lead the wall; series order is kept within each group
 const models = [...inSeriesOrder].sort((a, b) => Number(!a.images[0]) - Number(!b.images[0]));
+const photos = models.map(m => m.images[0]);
+const tile = await srcsets(photos, [240, 360, 480, 720]);
+const full = await srcsets(photos, [640, 960, 1280]);
+const thumb = await srcsets(photos, [160]);
 
 const seriesList: { name: string; color: string; count: number }[] = [];
 for (const m of inSeriesOrder) {
@@ -29,6 +34,11 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   <div class="mg-filters">
     <div class="mg-filter-inner">
       <div class="mg-row" role="group" aria-label="Filtrera på serie">
+        {hardnessPresent.length > 1 && (
+          <button type="button" class="mg-chip mg-more" data-toggle-hard aria-expanded="false" aria-controls="mgHard">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg><span data-hard-label>Hårdhet</span>
+          </button>
+        )}
         <button type="button" class="mg-chip is-on" data-series="" aria-pressed="true">Alla</button>
         {seriesList.map(s => (
           <button type="button" class="mg-chip" data-series={s.name} aria-pressed="false">
@@ -37,7 +47,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
         ))}
       </div>
       {hardnessPresent.length > 1 && (
-        <div class="mg-row" role="group" aria-label="Filtrera på hårdhet">
+        <div class="mg-row mg-row--hard" id="mgHard" role="group" aria-label="Filtrera på hårdhet">
           <button type="button" class="mg-chip mg-chip--sm is-on" data-hardness="" aria-pressed="true">Alla hårdheter</button>
           {hardnessPresent.map(h => (
             <button type="button" class="mg-chip mg-chip--sm" data-hardness={h} aria-pressed="false">{h}</button>
@@ -53,7 +63,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
         <a href={`/modell/${m.slug}`} class="mg-tile" data-slug={m.slug} data-series={m.seriesName} data-hardness={m.hardness} style={`--sc:${m.seriesColor}`}>
           <div class="mg-img">
             {m.images[0]
-              ? <img src={m.images[0]} alt={m.name} loading={i < 6 ? 'eager' : 'lazy'} />
+              ? <img {...tile[m.images[0]]} sizes="(min-width: 1000px) 280px, (min-width: 640px) 33vw, 50vw" alt={m.name} loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
               : <div class="mg-ph"><span>{m.seriesName}</span></div>}
           </div>
           <div class="mg-meta">
@@ -79,7 +89,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
         <article class="mv-slide" data-slug={m.slug} data-series={m.seriesName} data-hardness={m.hardness} data-name={m.name} style={`--sc:${m.seriesColor}`}>
           <div class="mv-media">
             {m.images[0]
-              ? <img src={m.images[0]} alt={m.name} loading="lazy" />
+              ? <img {...full[m.images[0]]} sizes="(min-width: 900px) 57vw, 100vw" alt={m.name} loading="lazy" decoding="async" />
               : <div class="mg-ph"><span>{m.name}</span></div>}
           </div>
           <div class="mv-info">
@@ -142,7 +152,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
               data-model={m.name}
               data-price={m.priceSek}
               data-color={m.seriesColor}
-              data-image={m.images[0] || ''}
+              data-image={thumb[m.images[0]]?.src || ''}
             >Lägg i varukorg →</button>
 
             <button type="button" class="mv-next" data-next>
@@ -155,6 +165,11 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
 
     <button type="button" class="mv-arrow mv-arrow--prev" data-go="-1" aria-label="Föregående modell">←</button>
     <button type="button" class="mv-arrow mv-arrow--next" data-go="1" aria-label="Nästa modell">→</button>
+
+    <div class="mv-bar">
+      <div class="mv-bar-text"><span class="mv-bar-name" data-bar-name></span><span class="mv-bar-price" data-bar-price></span></div>
+      <button type="button" class="btn" data-bar-add>Lägg i varukorg</button>
+    </div>
   </div>
 </div>
 
@@ -172,17 +187,25 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   .mg-row::-webkit-scrollbar { display: none }
   .mg-chip {
     flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.45rem;
-    padding: 0.5rem 0.95rem; border-radius: 100px; cursor: pointer; white-space: nowrap;
+    min-height: 44px; padding: 0 1rem; border-radius: 100px; cursor: pointer; white-space: nowrap;
     border: 1px solid var(--border2); background: rgba(242,233,216,0.04); color: var(--cream2);
     font: 500 0.8rem var(--font-sans); transition: background 0.2s, color 0.2s, border-color 0.2s;
   }
   .mg-chip i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0 }
-  .mg-chip span { color: var(--text3); font-size: 0.72rem }
+  .mg-chip span { color: var(--text3); font-size: 0.75rem }
   .mg-chip:hover { border-color: rgba(242,233,216,0.25) }
   .mg-chip.is-on { background: var(--cream); color: var(--dark); border-color: var(--cream) }
   .mg-chip.is-on span { color: rgba(11,19,28,0.55) }
-  .mg-chip--sm { padding: 0.35rem 0.8rem; font-size: 0.74rem }
-  .mg-chip:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
+  .mg-chip--sm { font-size: 0.8rem }
+  .mg-more { display: none }
+  .mg-more svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
+  .mg-more span { color: inherit; font-size: inherit }
+  .mg-more.has-value { border-color: var(--cream); color: var(--cream) }
+  @media (max-width: 639px) {
+    .mg-more { display: inline-flex }
+    .mg-row--hard:not(.is-open) { display: none }
+  }
+  .mg-chip:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px }
 
   /* ── Gallery wall ── */
   .mg-body { max-width: var(--max); margin: 0 auto; padding: 1.4rem 1.75rem 2.5rem }
@@ -194,7 +217,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   }
   .mg-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.7s var(--ease) }
   .mg-tile:hover .mg-img img { transform: scale(1.045) }
-  .mg-tile:focus-visible .mg-img { outline: 2px solid var(--blue); outline-offset: 3px }
+  .mg-tile:focus-visible .mg-img { outline: 2px solid var(--cream); outline-offset: 3px }
   .mg-ph {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; text-align: center;
     background: var(--dark3);
@@ -208,7 +231,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   .mg-name { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; color: var(--cream); line-height: 1.15 }
   .mg-price { font-size: 0.82rem; color: var(--text2) }
   .mg-empty { color: var(--text2); padding: 3rem 0; text-align: center }
-  .mg-empty button { background: none; border: 0; color: var(--blue); cursor: pointer; font: inherit; text-decoration: underline }
+  .mg-empty button { background: none; border: 0; color: var(--cream); cursor: pointer; font: inherit; text-decoration: underline }
 
   @media (min-width: 640px) { .mg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.2rem 1.3rem } }
   @media (min-width: 1000px) { .mg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) } }
@@ -243,25 +266,41 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   .mv-media img { width: 100%; height: 100%; object-fit: cover; display: block }
   .mv-media .mg-ph span { font-size: clamp(2rem, 9vw, 3.4rem) }
   .mv-info { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.5rem 1.25rem calc(env(safe-area-inset-bottom, 0px) + 2.2rem); width: 100%; max-width: 560px }
-  .mv-kicker { display: flex; align-items: center; gap: 0.5rem; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text2); font-weight: 600 }
+  .mv-kicker { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text2); font-weight: 600 }
   .mv-kicker i { width: 8px; height: 8px; border-radius: 50%; background: var(--sc) }
   .mv-name { font-family: var(--font-display); font-size: clamp(2.2rem, 8vw, 3.4rem); font-weight: 800; line-height: 1.02; color: var(--cream); letter-spacing: -0.025em; margin-top: -0.4rem }
   .mv-desc { color: var(--text2); line-height: 1.7; font-weight: 300; font-size: 0.98rem }
   .mv-hard-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px }
   .mv-hard-bar i { height: 6px; border-radius: 3px; background: rgba(242,233,216,0.1) }
   .mv-hard-bar i.f { background: var(--sc) }
-  .mv-hard-l { display: flex; justify-content: space-between; margin-top: 0.45rem; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3) }
+  .mv-hard-l { display: flex; justify-content: space-between; margin-top: 0.45rem; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3) }
   .mv-hard-l b { color: var(--cream); font-weight: 600 }
   .mv-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem }
   .mv-specs div { background: rgba(242,233,216,0.04); border: 1px solid var(--border2); border-radius: var(--r-sm); padding: 0.6rem 0.8rem; font-size: 0.88rem; color: var(--cream2); font-weight: 500 }
-  .mv-specs span { display: block; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); margin-bottom: 0.15rem; font-weight: 600 }
+  .mv-specs span { display: block; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); margin-bottom: 0.15rem; font-weight: 600 }
   .mv-buy { display: flex; align-items: center; justify-content: space-between; padding-top: 1.1rem; border-top: 1px solid var(--border2) }
   .mv-price { font-family: var(--font-display); font-weight: 700; font-size: 1.7rem; color: var(--cream); line-height: 1 }
-  .mv-unit { font-size: 0.66rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px }
+  .mv-unit { font-size: 0.75rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px }
   .mv-status { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.76rem; color: var(--text2); font-weight: 500 }
   .mv-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--warm2) }
   .mv-status i.in { background: #4ade80 }
   .mv-add { width: 100%; justify-content: center }
+  /* Phones: price and buy button stay in reach at the bottom; the in-page button is desktop only */
+  .mv-bar {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.7rem 1rem calc(env(safe-area-inset-bottom, 0px) + 0.7rem);
+    background: rgba(11,19,28,0.96); border-top: 1px solid var(--border2);
+  }
+  .mv-bar-text { display: flex; flex-direction: column; min-width: 0 }
+  .mv-bar-name { font-size: 0.78rem; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .mv-bar-price { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; color: var(--cream); line-height: 1.1; white-space: nowrap }
+  .mv-bar .btn { flex-shrink: 0; padding-inline: 1.3rem }
+  .mv-bar .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none }
+  @media (max-width: 899px) {
+    .mv-add { display: none }
+    .mv-info { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6.5rem) !important }
+  }
   .mv-add:disabled { opacity: 0.55; cursor: not-allowed; transform: none }
 
   /* ── Engraving ── */
@@ -271,7 +310,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   .eng-box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid rgba(242,233,216,0.35); display: grid; place-items: center; transition: background 0.2s, border-color 0.2s }
   .eng-toggle input:checked + .eng-box { background: var(--cream); border-color: var(--cream) }
   .eng-toggle input:checked + .eng-box::after { content: '✓'; color: var(--dark); font-size: 0.8rem; font-weight: 800 }
-  .eng-toggle input:focus-visible + .eng-box { outline: 2px solid var(--blue); outline-offset: 2px }
+  .eng-toggle input:focus-visible + .eng-box { outline: 2px solid var(--cream); outline-offset: 2px }
   .eng-label { font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; color: var(--cream); letter-spacing: -0.01em }
   .eng-label small { display: block; font-family: var(--font-sans); font-weight: 400; font-size: 0.78rem; color: var(--text3); letter-spacing: 0; margin-top: 1px }
   .eng-price { font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; color: var(--cream); white-space: nowrap }
@@ -297,13 +336,13 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .eng-right.is-empty, .eng-under.is-empty { opacity: 0.6 }
-  .eng-row label { display: block; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--text2); margin-bottom: 0.35rem }
+  .eng-row label { display: block; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--text2); margin-bottom: 0.35rem }
   .eng-row label span { text-transform: none; letter-spacing: 0; color: var(--text3); font-weight: 400 }
   .eng-row input {
     width: 100%; padding: 0.7rem 0.85rem; background: rgba(11,19,28,0.6); border: 1px solid var(--border2); border-radius: var(--r-sm);
     color: var(--cream); font: 400 0.95rem var(--font-sans);
   }
-  .eng-row input:focus { outline: none; border-color: rgba(74,158,255,0.6); box-shadow: 0 0 0 3px rgba(74,158,255,0.12) }
+  .eng-row input:focus { outline: none; border-color: rgba(242,233,216,0.6); box-shadow: 0 0 0 3px rgba(242,233,216,0.12) }
   .mv-next {
     display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 0.8rem; text-align: left;
     background: none; border: 1px solid var(--border2); border-radius: var(--r-sm); padding: 0.95rem 1rem; cursor: pointer;
@@ -316,6 +355,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   .mv-arrow { display: none }
 
   @media (min-width: 900px) {
+    .mv-bar { display: none }
     .mv-slide { flex-direction: row; overflow: hidden }
     .mv-media { height: 100%; flex: 1.3 }
     .mv-info { flex: 1; max-width: none; justify-content: center; overflow-y: auto; padding: 5rem clamp(2rem, 5vw, 5rem) 3rem }
@@ -347,6 +387,19 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
     const nextBtn = root.querySelector<HTMLButtonElement>('[data-go="1"]')!;
     const categoryPath = root.dataset.categoryPath!;
     const baseTitle = document.title;
+    const barName = root.querySelector<HTMLElement>('[data-bar-name]')!;
+    const barPrice = root.querySelector<HTMLElement>('[data-bar-price]')!;
+    const barAdd = root.querySelector<HTMLButtonElement>('[data-bar-add]')!;
+    // The bar mirrors the current slide's own button, so engraving price and state follow along
+    function updateBar() {
+      if (!current) return;
+      const add = current.querySelector<HTMLButtonElement>('[data-add-cart]')!;
+      barName.textContent = current.dataset.name || '';
+      barPrice.textContent = current.querySelector('.mv-price')!.textContent;
+      barAdd.disabled = add.disabled;
+      barAdd.textContent = add.disabled ? 'Skriv gravyrtext' : 'Lägg i varukorg';
+    }
+    barAdd.addEventListener('click', () => current?.querySelector<HTMLButtonElement>('[data-add-cart]')?.click());
 
     let series = '';
     let hardness = '';
@@ -364,6 +417,8 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
       root!.querySelector<HTMLElement>('.mg-empty')!.hidden = n > 0;
       root!.querySelectorAll<HTMLElement>('[data-series].mg-chip').forEach(c => setChip(c, c.dataset.series === series));
       root!.querySelectorAll<HTMLElement>('[data-hardness].mg-chip').forEach(c => setChip(c, c.dataset.hardness === hardness));
+      const hardLabel = root!.querySelector('[data-hard-label]');
+      if (hardLabel) { hardLabel.textContent = hardness || 'Hårdhet'; hardLabel.closest('.mg-more')!.classList.toggle('has-value', !!hardness); }
       const v = visibleSlides();
       v.forEach((s, i) => {
         const btn = s.querySelector<HTMLElement>('[data-next]')!;
@@ -383,6 +438,13 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
       applyFilter();
     }));
     root.querySelector('[data-reset]')?.addEventListener('click', () => { series = ''; hardness = ''; applyFilter(); });
+    const hardToggle = root.querySelector<HTMLElement>('[data-toggle-hard]');
+    const hardRow = root.querySelector<HTMLElement>('.mg-row--hard');
+    hardToggle?.addEventListener('click', () => {
+      const open = !hardRow!.classList.contains('is-open');
+      hardRow!.classList.toggle('is-open', open);
+      hardToggle.setAttribute('aria-expanded', String(open));
+    });
 
     function setCurrent(slide: HTMLElement) {
       current = slide;
@@ -395,6 +457,9 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
       nextBtn.disabled = i >= v.length - 1;
       document.title = `${slide.dataset.name} – Hit Happens`;
       history.replaceState({ mv: slide.dataset.slug }, '', `/modell/${slide.dataset.slug}`);
+      updateBar();
+      // Load this photo and the next one now, so a swipe never lands on an empty frame
+      [slide, v[i + 1], v[i - 1]].forEach(sl => { const im = sl?.querySelector('img'); if (im) im.loading = 'eager'; });
     }
 
     function open(slug: string, push: boolean) {
@@ -506,6 +571,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
         add.dataset.key = `${add.dataset.series}||${add.dataset.model}${engraving ? `||${engraving}` : ''}`;
         add.disabled = on && !text;
         add.textContent = add.disabled ? 'Skriv text för gravyren' : 'Lägg i varukorg →';
+        if (slide === current) updateBar();
       };
       toggle.addEventListener('change', () => { sync(); if (toggle.checked) right.focus({ preventScroll: true }); });
       right.addEventListener('input', sync);

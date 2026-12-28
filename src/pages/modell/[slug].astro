@@ -19,10 +19,9 @@ interface Props {
 }
 
 const { model, category } = Astro.props;
-const vibe = category.key === 'cymbalstockar' ? 'amber' : 'blue';
 ---
 
-<Layout title={`${model.name} · ${model.seriesName}`} vibe={vibe}>
+<Layout title={`${model.name} · ${model.seriesName}`}>
   <div class="page-hero" style="min-height:auto;padding-bottom:2rem">
     <div class="page-hero-inner">
       <h1 data-en={category.nameEn}>{category.nameSv}</h1>

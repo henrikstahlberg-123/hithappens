@@ -1,8 +1,10 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
+import { srcsets } from '../lib/images';
 
 const merch = (await getCollection('merch')).sort((a, b) => a.data.num.localeCompare(b.data.num));
+const mImg = await srcsets(merch.map(m => m.data.image), [160, 320]);
 const [siteEntry] = await getCollection('settings');
 const site = siteEntry.data;
 
@@ -10,7 +12,7 @@ const freeLabel = (n?: number) =>
   n === undefined ? '' : n === 0 ? 'Ingår gratis i alla beställningar' : `Gratis vid fler än ${n} par`;
 ---
 
-<Layout title="Merch" vibe="green">
+<Layout title="Merch">
   <div class="page-hero" style="min-height:auto;padding-bottom:1.5rem">
     <div class="page-hero-inner">
       <h1>Bär <em>märket</em></h1>
@@ -25,7 +27,7 @@ const freeLabel = (n?: number) =>
           <article class="glass merch">
             <div class="merch-img">
               {item.data.image ? (
-                <img src={item.data.image} alt={item.data.nameSv} loading="lazy" />
+                <img {...mImg[item.data.image]} sizes="120px" alt={item.data.nameSv} loading="lazy" />
               ) : (
                 <svg class="merch-ph" viewBox="-6 -6 298 314" aria-hidden="true"><polygon points="45,0 285,150 45,302 0,272 170,150 0,30" stroke-width="10" stroke-linejoin="round"/></svg>
               )}
@@ -62,11 +64,11 @@ const freeLabel = (n?: number) =>
   .merch-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: var(--cream); line-height: 1.1; letter-spacing: -0.02em }
   .merch-price { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; color: var(--cream); white-space: nowrap }
   .merch-desc { font-size: 0.86rem; color: var(--text2); line-height: 1.5 }
-  .merch-free { font-size: 0.72rem; color: var(--warm2); font-weight: 600 }
+  .merch-free { font-size: 0.75rem; color: var(--cream2); font-weight: 600 }
   .merch-free::before { content: '✓ ' }
   .merch-buy {
-    align-self: flex-start; margin-top: 0.3rem; text-decoration: none;
-    font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--page);
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; text-decoration: none;
+    font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--page);
   }
   .merch-buy span { display: inline-block; transition: transform 0.2s var(--ease) }
   .merch-buy:hover span { transform: translateX(3px) }
