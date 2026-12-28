@@ -137,7 +137,7 @@ const sek = (n: number) => sekFmt(lang, n);
                 </div>
                 <div class="eng-row">
                   <label for={`eng-right-${m.slug}`}>{T('Text till höger om loggan', 'Text to the right of the logo')}</label>
-                  <input id={`eng-right-${m.slug}`} data-eng-right maxlength="32" placeholder={T('T.ex. Ankeborg Philharmonic', 'E.g. Duckburg Philharmonic')} />
+                  <input id={`eng-right-${m.slug}`} data-eng-right maxlength="32" placeholder={T('T.ex. Ankeborg Philharmonic', 'E.g. Ankeborg Philharmonic')} />
                 </div>
                 <div class="eng-row">
                   <label for={`eng-under-${m.slug}`}>{T('Text under loggan', 'Text below the logo')}</label>
@@ -573,7 +573,7 @@ const sek = (n: number) => sekFmt(lang, n);
         const engraving = on ? text : '';
         const price = base + (on ? engPrice : 0);
         fields.hidden = !on;
-        preview(rightOut, r, T('Ankeborg Philharmonic', 'Duckburg Philharmonic'));
+        preview(rightOut, r, T('Ankeborg Philharmonic', 'Ankeborg Philharmonic'));
         preview(underOut, u, 'Mickey Mouse');
         priceEl.textContent = sekText(price);
         add.dataset.engraving = engraving;
