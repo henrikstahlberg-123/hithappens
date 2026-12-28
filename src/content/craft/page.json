@@ -7,7 +7,8 @@
   "photos": [
     {
       "image": "/images/hero.jpg",
-      "caption": "Filtstockar med lindning i fyra färger"
+      "caption": "Filtstockar med lindning i fyra färger",
+      "captionEn": "Felt mallets with wraps in four colours"
     },
     {
       "image": "/images/old-denim.jpg",
@@ -29,5 +30,8 @@
       "image": "/images/grandpas-tux.jpg",
       "caption": "Grandpa's Tux"
     }
-  ]
+  ],
+  "headingEn": "From raw material to mallet",
+  "accentEn": "mallet",
+  "leadEn": "Every mallet is built by hand in the workshop, from shaft to head. This is how it's done."
 }

@@ -2,16 +2,19 @@
 import { getCollection } from 'astro:content';
 import { HARDNESS, getModels } from '../lib/models';
 import { srcsets } from '../lib/images';
+import { paths, tr, other, sek as sekFmt, type Lang } from '../lib/i18n';
 
 interface Props {
   categoryKey: string;
   initialSlug?: string;
+  lang?: Lang;
 }
 
-const { categoryKey, initialSlug } = Astro.props;
+const { categoryKey, initialSlug, lang = 'sv' } = Astro.props;
+const T = tr(lang);
 const [siteEntry] = await getCollection('settings');
 const engravingPrice = siteEntry.data.engravingPriceSek;
-const inSeriesOrder = await getModels(categoryKey);
+const inSeriesOrder = await getModels(categoryKey, lang);
 // Models with photos lead the wall; series order is kept within each group
 const models = [...inSeriesOrder].sort((a, b) => Number(!a.images[0]) - Number(!b.images[0]));
 const photos = models.map(m => m.images[0]);
@@ -27,19 +30,19 @@ for (const m of inSeriesOrder) {
 }
 const hardnessPresent = HARDNESS.filter(h => models.some(m => m.hardness === h));
 const level = (h: string) => HARDNESS.indexOf(h as (typeof HARDNESS)[number]);
-const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
+const sek = (n: number) => sekFmt(lang, n);
 ---
 
-<div class="mg" data-category-path={`/kollektioner/${categoryKey}`} data-initial={initialSlug ?? ''} data-eng-price={engravingPrice}>
+<div class="mg" data-category-path={paths.category(lang, categoryKey)} data-model-base={paths.modelBase(lang)} data-alt-category-path={paths.category(other(lang), categoryKey)} data-alt-model-base={paths.modelBase(other(lang))} data-initial={initialSlug ?? ''} data-eng-price={engravingPrice}>
   <div class="mg-filters">
     <div class="mg-filter-inner">
-      <div class="mg-row" role="group" aria-label="Filtrera på serie">
+      <div class="mg-row" role="group" aria-label={T('Filtrera på serie', 'Filter by series')}>
         {hardnessPresent.length > 1 && (
           <button type="button" class="mg-chip mg-more" data-toggle-hard aria-expanded="false" aria-controls="mgHard">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg><span data-hard-label>Hårdhet</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg><span data-hard-label>{T('Hårdhet', 'Hardness')}</span>
           </button>
         )}
-        <button type="button" class="mg-chip is-on" data-series="" aria-pressed="true">Alla</button>
+        <button type="button" class="mg-chip is-on" data-series="" aria-pressed="true">{T('Alla', 'All')}</button>
         {seriesList.map(s => (
           <button type="button" class="mg-chip" data-series={s.name} aria-pressed="false">
             <i style={`background:${s.color}`}></i>{s.name} <span>{s.count}</span>
@@ -47,8 +50,8 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
         ))}
       </div>
       {hardnessPresent.length > 1 && (
-        <div class="mg-row mg-row--hard" id="mgHard" role="group" aria-label="Filtrera på hårdhet">
-          <button type="button" class="mg-chip mg-chip--sm is-on" data-hardness="" aria-pressed="true">Alla hårdheter</button>
+        <div class="mg-row mg-row--hard" id="mgHard" role="group" aria-label={T('Filtrera på hårdhet', 'Filter by hardness')}>
+          <button type="button" class="mg-chip mg-chip--sm is-on" data-hardness="" aria-pressed="true">{T('Alla hårdheter', 'All hardnesses')}</button>
           {hardnessPresent.map(h => (
             <button type="button" class="mg-chip mg-chip--sm" data-hardness={h} aria-pressed="false">{h}</button>
           ))}
@@ -60,7 +63,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
   <div class="mg-body">
     <div class="mg-grid">
       {models.map((m, i) => (
-        <a href={`/modell/${m.slug}`} class="mg-tile" data-slug={m.slug} data-series={m.seriesName} data-hardness={m.hardness} style={`--sc:${m.seriesColor}`}>
+        <a href={paths.model(lang, m.slug)} class="mg-tile" data-slug={m.slug} data-series={m.seriesName} data-hardness={m.hardness} style={`--sc:${m.seriesColor}`}>
           <div class="mg-img">
             {m.images[0]
               ? <img {...tile[m.images[0]]} sizes="(min-width: 1000px) 280px, (min-width: 640px) 33vw, 50vw" alt={m.name} loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
@@ -74,13 +77,13 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
         </a>
       ))}
     </div>
-    <p class="mg-empty" hidden>Inga modeller matchar filtret. <button type="button" data-reset>Visa alla</button></p>
+    <p class="mg-empty" hidden>{T('Inga modeller matchar filtret.', 'No models match the filter.')} <button type="button" data-reset>{T('Visa alla', 'Show all')}</button></p>
   </div>
 
-  <div class="mv" role="dialog" aria-modal="true" aria-label="Modellvisning" hidden>
+  <div class="mv" role="dialog" aria-modal="true" aria-label={T('Modellvisning', 'Model viewer')} hidden>
     <div class="mv-progress"><i data-bar></i></div>
     <div class="mv-top">
-      <button type="button" class="mv-close" data-close aria-label="Stäng">×</button>
+      <button type="button" class="mv-close" data-close aria-label={T('Stäng', 'Close')}>×</button>
       <span class="mv-pos"><span data-idx>1</span> / <span data-total>{models.length}</span></span>
     </div>
 
@@ -95,33 +98,33 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
           <div class="mv-info">
             <span class="mv-kicker"><i></i>{m.seriesName}{m.code && ` · ${m.code}`}</span>
             <h2 class="mv-name">{m.name}</h2>
-            <p class="mv-desc">{m.descSv}</p>
+            <p class="mv-desc">{m.desc}</p>
 
-            <div class="mv-hard" aria-label={`Hårdhet: ${m.hardness}`}>
+            <div class="mv-hard" aria-label={`${T('Hårdhet', 'Hardness')}: ${m.hardness}`}>
               <div class="mv-hard-bar">{HARDNESS.map((_, j) => <i class={j <= level(m.hardness) ? 'f' : ''}></i>)}</div>
-              <div class="mv-hard-l"><span>Mjuk</span><b>{m.hardness}</b><span>Hård</span></div>
+              <div class="mv-hard-l"><span>{T('Mjuk', 'Soft')}</span><b>{m.hardness}</b><span>{T('Hård', 'Hard')}</span></div>
             </div>
 
             <div class="mv-specs">
-              <div><span>Längd</span>{m.length}</div>
-              <div><span>Huvud Ø</span>{m.diam}</div>
-              <div><span>Skaft Ø</span>{m.shaftDiam}</div>
+              <div><span>{T('Längd', 'Length')}</span>{m.length}</div>
+              <div><span>{T('Huvud Ø', 'Head Ø')}</span>{m.diam}</div>
+              <div><span>{T('Skaft Ø', 'Shaft Ø')}</span>{m.shaftDiam}</div>
               <div><span>Material</span>{m.material}</div>
             </div>
 
             <div class="mv-buy">
               <div>
                 <div class="mv-price" data-base={m.priceSek}>{sek(m.priceSek)}</div>
-                <div class="mv-unit">/ par · inkl moms</div>
+                <div class="mv-unit">{T('/ par · inkl moms', '/ pair · incl. VAT')}</div>
               </div>
-              <span class="mv-status"><i class={m.status === 'instock' ? 'in' : ''}></i>{m.status === 'instock' ? 'I lager' : 'Beställningsvara'}</span>
+              <span class="mv-status"><i class={m.status === 'instock' ? 'in' : ''}></i>{m.status === 'instock' ? T('I lager', 'In stock') : T('Beställningsvara', 'Made to order')}</span>
             </div>
 
             <div class="eng">
               <label class="eng-toggle">
                 <input type="checkbox" data-eng-toggle />
                 <span class="eng-box" aria-hidden="true"></span>
-                <span class="eng-label">Personlig gravyr<small>Egen text bredvid och under loggan</small></span>
+                <span class="eng-label">{T('Personlig gravyr', 'Personal engraving')}<small>{T('Egen text bredvid och under loggan', 'Your own text beside and below the logo')}</small></span>
                 <span class="eng-price">+{engravingPrice} SEK</span>
               </label>
               <div class="eng-fields" hidden>
@@ -133,12 +136,12 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
                   <span class="eng-right" data-eng-right-out></span>
                 </div>
                 <div class="eng-row">
-                  <label for={`eng-right-${m.slug}`}>Text till höger om loggan</label>
-                  <input id={`eng-right-${m.slug}`} data-eng-right maxlength="32" placeholder="T.ex. Ankeborg Philharmonic" />
+                  <label for={`eng-right-${m.slug}`}>{T('Text till höger om loggan', 'Text to the right of the logo')}</label>
+                  <input id={`eng-right-${m.slug}`} data-eng-right maxlength="32" placeholder={T('T.ex. Ankeborg Philharmonic', 'E.g. Duckburg Philharmonic')} />
                 </div>
                 <div class="eng-row">
-                  <label for={`eng-under-${m.slug}`}>Text under loggan</label>
-                  <input id={`eng-under-${m.slug}`} data-eng-under maxlength="20" placeholder="T.ex. Mickey Mouse" />
+                  <label for={`eng-under-${m.slug}`}>{T('Text under loggan', 'Text below the logo')}</label>
+                  <input id={`eng-under-${m.slug}`} data-eng-under maxlength="20" placeholder={T('T.ex. Mickey Mouse', 'E.g. Mickey Mouse')} />
                 </div>
               </div>
             </div>
@@ -153,22 +156,22 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
               data-price={m.priceSek}
               data-color={m.seriesColor}
               data-image={thumb[m.images[0]]?.src || ''}
-            >Lägg i varukorg →</button>
+            >{T('Lägg i varukorg →', 'Add to cart →')}</button>
 
             <button type="button" class="mv-next" data-next>
-              <span>Nästa modell</span><b data-next-name></b><span aria-hidden="true">→</span>
+              <span>{T('Nästa modell', 'Next model')}</span><b data-next-name></b><span aria-hidden="true">→</span>
             </button>
           </div>
         </article>
       ))}
     </div>
 
-    <button type="button" class="mv-arrow mv-arrow--prev" data-go="-1" aria-label="Föregående modell">←</button>
-    <button type="button" class="mv-arrow mv-arrow--next" data-go="1" aria-label="Nästa modell">→</button>
+    <button type="button" class="mv-arrow mv-arrow--prev" data-go="-1" aria-label={T('Föregående modell', 'Previous model')}>←</button>
+    <button type="button" class="mv-arrow mv-arrow--next" data-go="1" aria-label={T('Nästa modell', 'Next model')}>→</button>
 
     <div class="mv-bar">
       <div class="mv-bar-text"><span class="mv-bar-name" data-bar-name></span><span class="mv-bar-price" data-bar-price></span></div>
-      <button type="button" class="btn" data-bar-add>Lägg i varukorg</button>
+      <button type="button" class="btn" data-bar-add>{T('Lägg i varukorg', 'Add to cart')}</button>
     </div>
   </div>
 </div>
@@ -386,6 +389,11 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
     const prevBtn = root.querySelector<HTMLButtonElement>('[data-go="-1"]')!;
     const nextBtn = root.querySelector<HTMLButtonElement>('[data-go="1"]')!;
     const categoryPath = root.dataset.categoryPath!;
+    const modelBase = root.dataset.modelBase!;
+    const EN = document.documentElement.lang === 'en';
+    const T = (sv: string, en: string) => (EN ? en : sv);
+    // The language switch should lead to the same model in the other language
+    const setAlt = (href: string) => document.querySelectorAll<HTMLAnchorElement>('.lang-toggle, .mm-lang-btn').forEach(a => { a.href = href; });
     const baseTitle = document.title;
     const barName = root.querySelector<HTMLElement>('[data-bar-name]')!;
     const barPrice = root.querySelector<HTMLElement>('[data-bar-price]')!;
@@ -397,7 +405,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
       barName.textContent = current.dataset.name || '';
       barPrice.textContent = current.querySelector('.mv-price')!.textContent;
       barAdd.disabled = add.disabled;
-      barAdd.textContent = add.disabled ? 'Skriv gravyrtext' : 'Lägg i varukorg';
+      barAdd.textContent = add.disabled ? T('Skriv gravyrtext', 'Enter engraving text') : T('Lägg i varukorg', 'Add to cart');
     }
     barAdd.addEventListener('click', () => current?.querySelector<HTMLButtonElement>('[data-add-cart]')?.click());
 
@@ -418,7 +426,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
       root!.querySelectorAll<HTMLElement>('[data-series].mg-chip').forEach(c => setChip(c, c.dataset.series === series));
       root!.querySelectorAll<HTMLElement>('[data-hardness].mg-chip').forEach(c => setChip(c, c.dataset.hardness === hardness));
       const hardLabel = root!.querySelector('[data-hard-label]');
-      if (hardLabel) { hardLabel.textContent = hardness || 'Hårdhet'; hardLabel.closest('.mg-more')!.classList.toggle('has-value', !!hardness); }
+      if (hardLabel) { hardLabel.textContent = hardness || T('Hårdhet', 'Hardness'); hardLabel.closest('.mg-more')!.classList.toggle('has-value', !!hardness); }
       const v = visibleSlides();
       v.forEach((s, i) => {
         const btn = s.querySelector<HTMLElement>('[data-next]')!;
@@ -456,7 +464,8 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
       prevBtn.disabled = i <= 0;
       nextBtn.disabled = i >= v.length - 1;
       document.title = `${slide.dataset.name} – Hit Happens`;
-      history.replaceState({ mv: slide.dataset.slug }, '', `/modell/${slide.dataset.slug}`);
+      history.replaceState({ mv: slide.dataset.slug }, '', `${modelBase}${slide.dataset.slug}/`);
+      setAlt(`${root!.dataset.altModelBase}${slide.dataset.slug}/`);
       updateBar();
       // Load this photo and the next one now, so a swipe never lands on an empty frame
       [slide, v[i + 1], v[i - 1]].forEach(sl => { const im = sl?.querySelector('img'); if (im) im.loading = 'eager'; });
@@ -468,7 +477,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
       if (target.hidden) { series = ''; hardness = ''; applyFilter(); }
       viewer.hidden = false;
       document.documentElement.style.overflow = 'hidden';
-      if (push) { history.pushState({ mv: slug }, '', `/modell/${slug}`); pushed = true; }
+      if (push) { history.pushState({ mv: slug }, '', `${modelBase}${slug}/`); pushed = true; }
       track.scrollLeft = target.offsetLeft;
       target.scrollTop = 0;
       setCurrent(target);
@@ -480,6 +489,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
       viewer.hidden = true;
       document.documentElement.style.overflow = '';
       document.title = baseTitle;
+      setAlt(root!.dataset.altCategoryPath!);
       const tile = current && tiles.find(t => t.dataset.slug === current!.dataset.slug);
       if (!fromPopstate) {
         if (pushed) history.back();
@@ -540,7 +550,7 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
     });
 
     const engPrice = Number(root.dataset.engPrice || 0);
-    const sekText = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
+    const sekText = (n: number) => `${n.toLocaleString(EN ? 'en-GB' : 'sv-SE')} SEK`;
     slides.forEach(slide => {
       const toggle = slide.querySelector<HTMLInputElement>('[data-eng-toggle]')!;
       const fields = slide.querySelector<HTMLElement>('.eng-fields')!;
@@ -559,18 +569,18 @@ const sek = (n: number) => `${n.toLocaleString('sv-SE')} SEK`;
         const on = toggle.checked;
         const r = right.value.trim();
         const u = under.value.trim();
-        const text = [r && `Höger: "${r}"`, u && `Under: "${u}"`].filter(Boolean).join(' · ');
+        const text = [r && `${T('Höger', 'Right')}: "${r}"`, u && `${T('Under', 'Below')}: "${u}"`].filter(Boolean).join(' · ');
         const engraving = on ? text : '';
         const price = base + (on ? engPrice : 0);
         fields.hidden = !on;
-        preview(rightOut, r, 'Ankeborg Philharmonic');
+        preview(rightOut, r, T('Ankeborg Philharmonic', 'Duckburg Philharmonic'));
         preview(underOut, u, 'Mickey Mouse');
         priceEl.textContent = sekText(price);
         add.dataset.engraving = engraving;
         add.dataset.price = String(price);
         add.dataset.key = `${add.dataset.series}||${add.dataset.model}${engraving ? `||${engraving}` : ''}`;
         add.disabled = on && !text;
-        add.textContent = add.disabled ? 'Skriv text för gravyren' : 'Lägg i varukorg →';
+        add.textContent = add.disabled ? T('Skriv text för gravyren', 'Enter text for the engraving') : T('Lägg i varukorg →', 'Add to cart →');
         if (slide === current) updateBar();
       };
       toggle.addEventListener('change', () => { sync(); if (toggle.checked) right.focus({ preventScroll: true }); });

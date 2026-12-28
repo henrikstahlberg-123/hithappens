@@ -1,0 +1,11 @@
+---
+import View from '../../../views/Category.astro';
+import { getCollection } from 'astro:content';
+import { categorySlug } from '../../../lib/i18n';
+
+export async function getStaticPaths() {
+  const categories = await getCollection('productCategories');
+  return categories.map(c => ({ params: { category: categorySlug('en', c.data.key) }, props: { category: c.data } }));
+}
+---
+<View category={Astro.props.category} lang="en" />

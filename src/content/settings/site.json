@@ -10,12 +10,16 @@
   "siteName": "Hit Happens",
   "rehabLead": "Slitna stockar behöver inte bytas ut. Vi klär om, balanserar och återställer — som nya igen.",
   "heroLead": "Handgjorda premium-pukstockar från Sverige, byggda par för par för musiker som hör skillnaden.",
-  "taglineEn": "Handcrafted timpani mallets · Sweden",
+  "taglineEn": "Handmade products · Sweden",
   "instagramHandle": "hithappensmallets",
   "vatPercent": 25,
   "email": "henrik.stahlberg@gmail.com",
   "shippingCostSek": 59,
   "freeShippingPairs": 2,
   "engravingPriceSek": 100,
-  "heroEyebrow": "Pukstockar för orkestermusiker"
+  "heroEyebrow": "Pukstockar för orkestermusiker",
+  "heroEyebrowEn": "Timpani mallets for orchestral players",
+  "heroHeadingEn": "The feel is in your hands",
+  "heroAccentEn": "hands",
+  "heroLeadEn": "Handmade premium timpani mallets from Sweden, built pair by pair for players who hear the difference."
 }

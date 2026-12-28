@@ -74,8 +74,9 @@ const otherProductsCollection = defineCollection({
     images: z.array(z.string()).default([]),
     priceSek: z.number(), // 0 = pris på förfrågan
     priceUnit: z.string().default(''), // e.g. "/ par"
+    priceUnitEn: z.string().default(''),
     // Variants with their own price, e.g. 5 par / 7 par; the first one is preselected
-    options: z.array(z.object({ label: z.string(), priceSek: z.number() })).default([]),
+    options: z.array(z.object({ label: z.string(), labelEn: z.string().default(''), priceSek: z.number() })).default([]),
     status: z.enum(['instock', 'order']),
   }),
 });
@@ -120,11 +121,15 @@ const craftCollection = defineCollection({
     heading: z.string(),
     accent: z.string().default(''),
     lead: z.string().default(''),
+    headingEn: z.string().default(''),
+    accentEn: z.string().default(''),
+    leadEn: z.string().default(''),
     videoUrl: z.string().default(''),     // YouTube / Vimeo link or a direct .mp4 URL
     videoPoster: z.string().default(''),  // still shown before the film plays
     photos: z.array(z.object({
       image: z.string(),
       caption: z.string().default(''),
+      captionEn: z.string().default(''),
     })).default([]),
   }),
 });
@@ -146,6 +151,10 @@ const settingsCollection = defineCollection({
     heroImage: z.string(),
     // Homepage copy. Accent = the word rendered in the highlight colour.
     heroEyebrow: z.string().default('Pukstockar för orkestermusiker'),
+    heroEyebrowEn: z.string().default(''),
+    heroHeadingEn: z.string().default(''),
+    heroAccentEn: z.string().default(''),
+    heroLeadEn: z.string().default(''),
     heroHeading: z.string().default('Känslan börjar i handen'),
     heroAccent: z.string().default('handen'),
     heroLead: z.string().default('Fem serier. Handtillverkade i Sverige. Varje stock unik — som spelaren bakom den.'),

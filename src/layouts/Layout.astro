@@ -1,24 +1,29 @@
 ---
 import { getCollection } from 'astro:content';
+import { paths, tr, loc, other, type Lang } from '../lib/i18n';
 
 interface Props {
   title?: string;
-  lang?: 'sv' | 'en';
+  lang?: Lang;
+  /** The same page in the other language; the language switch links here. */
+  alt?: string;
 }
 
-const { title = 'Hit Happens', lang = 'sv' } = Astro.props;
+const { title = 'Hit Happens', lang = 'sv', alt } = Astro.props;
+const T = tr(lang);
+const altHref = alt ?? paths.home(other(lang));
 
 const [siteEntry] = await getCollection('settings');
 const site = siteEntry.data;
 
-// Series + models exposed to the order form (so the model dropdown depends on series)
+// Series + models exposed to the request form (so the model dropdown depends on series)
 const otherProducts = (await getCollection('otherProducts')).sort((a, b) => a.data.order - b.data.order);
 const orderSeries = [
   ...(await getCollection('series'))
     .sort((a, b) => a.data.num.localeCompare(b.data.num))
-    .map(s => ({ series: s.data.nameSv, models: s.data.models.map(m => m.name) })),
-  ...(otherProducts.length ? [{ series: 'Övrigt', models: otherProducts.map(p => p.data.nameSv) }] : []),
-  { series: 'Rehab', models: (await getCollection('rehabServices')).sort((a, b) => a.data.order - b.data.order).map(r => r.data.nameSv) },
+    .map(s => ({ series: loc(lang, s.data, 'name'), models: s.data.models.map(m => m.name) })),
+  ...(otherProducts.length ? [{ series: T('Övrigt', 'Other'), models: otherProducts.map(p => loc(lang, p.data, 'name')) }] : []),
+  { series: 'Rehab', models: (await getCollection('rehabServices')).sort((a, b) => a.data.order - b.data.order).map(r => loc(lang, r.data, 'name')) },
 ];
 
 // Cart settings passed to the client-side cart script
@@ -28,15 +33,17 @@ const cartConfig = {
   vatPercent: site.vatPercent,
 };
 
+const path = Astro.url.pathname.replace(/\/?$/, '/');
+const otherCategory = paths.category(lang, 'ovrigt');
 const navItems = [
-  { href: '/kollektioner', sv: 'Produkter', en: 'Products', match: (p: string) => (p.startsWith('/kollektioner') && !p.startsWith('/kollektioner/ovrigt')) || p.startsWith('/modell') },
-  { href: '/tillverkningen', sv: 'Tillverkningen', en: 'The craft', match: (p: string) => p.startsWith('/tillverkningen') },
-  { href: '/merch', sv: 'Merch', en: 'Merch', match: (p: string) => p === '/merch' },
-  { href: '/rehab', sv: 'Rehab', en: 'Rehab', match: (p: string) => p === '/rehab' },
-  { href: '/kollektioner/ovrigt', sv: 'Övrigt', en: 'Other', match: (p: string) => p.startsWith('/kollektioner/ovrigt') },
-  { href: '/kontakt', sv: 'Kontakt', en: 'Contact', match: (p: string) => p === '/kontakt' },
+  { href: paths.products(lang), label: T('Produkter', 'Products'), active: (path.startsWith(paths.products(lang)) && !path.startsWith(otherCategory)) || path.startsWith(paths.modelBase(lang)) },
+  { href: paths.craft(lang), label: T('Tillverkningen', 'The craft'), active: path.startsWith(paths.craft(lang)) },
+  { href: paths.merch(lang), label: 'Merch', active: path.startsWith(paths.merch(lang)) },
+  { href: paths.rehab(lang), label: 'Rehab', active: path.startsWith(paths.rehab(lang)) },
+  { href: otherCategory, label: T('Övrigt', 'Other'), active: path.startsWith(otherCategory) },
+  { href: paths.contact(lang), label: T('Kontakt', 'Contact'), active: path.startsWith(paths.contact(lang)) },
 ];
-const path = Astro.url.pathname;
+const abs = (p: string) => new URL(p, Astro.site).href;
 ---
 
 <!doctype html>
@@ -53,6 +60,10 @@ const path = Astro.url.pathname;
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500..900&family=Hanken+Grotesk:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet" />
   <title>{title} – Hit Happens</title>
+  <link rel="canonical" href={abs(path)} />
+  <link rel="alternate" hreflang={lang} href={abs(path)} />
+  <link rel="alternate" hreflang={other(lang)} href={abs(altHref)} />
+  <link rel="alternate" hreflang="x-default" href={abs(lang === 'sv' ? path : altHref)} />
   <style is:global>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 
@@ -226,7 +237,7 @@ const path = Astro.url.pathname;
     .lang-toggle {
       display: inline-flex; align-items: center; gap: 0.4rem;
       background: rgba(242,233,216,0.05); border: 1px solid var(--border2);
-      color: var(--text2); cursor: pointer; padding: 7px 12px; border-radius: 100px;
+      color: var(--text2); cursor: pointer; padding: 7px 12px; border-radius: 100px; text-decoration: none;
       font-family: var(--font-sans); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
       transition: color 0.2s, border-color 0.2s, background 0.2s;
     }
@@ -251,13 +262,6 @@ const path = Astro.url.pathname;
     }
     .cart-badge.show { display: flex }
 
-    /* Hide Google Translate's injected banner/chrome — keep our own toggle */
-    .goog-te-banner-frame, .skiptranslate > iframe, iframe.goog-te-banner-frame { display: none !important; visibility: hidden !important }
-    body { top: 0 !important }
-    .goog-te-gadget { font-size: 0 !important; color: transparent !important }
-    #goog-gt-tt, .goog-te-balloon-frame, .goog-tooltip { display: none !important }
-    .goog-text-highlight { background: none !important; box-shadow: none !important }
-    #google_translate_element { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); left: -9999px }
 
     /* ─────────── HAMBURGER ─────────── */
     .hamburger {
@@ -602,25 +606,25 @@ const path = Astro.url.pathname;
 
   <nav id="nav">
     <div class="nav-inner">
-      <a href="/" class="nav-logo" aria-label="Hit Happens – startsida">
+      <a href={paths.home(lang)} class="nav-logo" aria-label={T('Hit Happens – startsida', 'Hit Happens – home')}>
         <svg class="brand-arrow" viewBox="-6 -6 298 314" aria-hidden="true"><polygon points="45,0 285,150 45,302 0,272 170,150 0,30" stroke-width="10" stroke-linejoin="round"/></svg>
-        <span class="brand-word" translate="no">Hit Happens</span>
+        <span class="brand-word">Hit Happens</span>
       </a>
       <div class="nav-right">
         <ul class="nav-links">
           {navItems.map(item => (
-            <li><a href={item.href} translate="no" data-en={item.en} aria-current={item.match(path) ? 'page' : undefined}>{item.sv}</a></li>
+            <li><a href={item.href} aria-current={item.active ? 'page' : undefined}>{item.label}</a></li>
           ))}
         </ul>
-        <button class="cart-toggle" id="cartToggle" type="button" aria-label="Öppna varukorgen" translate="no">
+        <button class="cart-toggle" id="cartToggle" type="button" aria-label={T('Öppna varukorgen', 'Open cart')}>
           <svg viewBox="0 0 24 24" aria-hidden="true" class="cart-icon"><path d="M6 8V6a6 6 0 1 1 12 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 8h15l-1.1 12.1a2 2 0 0 1-2 1.9H7.6a2 2 0 0 1-2-1.9L4.5 8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-          <span class="cart-badge notranslate" id="cartBadge">0</span>
+          <span class="cart-badge" id="cartBadge">0</span>
         </button>
-        <button class="lang-toggle" id="langToggle" type="button" translate="no" aria-label="Change language / byt språk" title="English / Svenska">
+        <a class="lang-toggle" href={altHref} hreflang={other(lang)} lang={other(lang)} aria-label={T('Switch to English', 'Byt till svenska')}>
           <svg viewBox="0 0 24 24" aria-hidden="true" class="lang-globe"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15.5 0 18M12 3c-2.5 2.5-2.5 15.5 0 18"/></svg>
-          <span id="langLabel" translate="no">EN</span>
-        </button>
-        <button class="hamburger" id="hamburger" aria-label="Öppna meny" aria-expanded="false">
+          <span>{other(lang).toUpperCase()}</span>
+        </a>
+        <button class="hamburger" id="hamburger" aria-label={T('Öppna meny', 'Open menu')} aria-expanded="false">
           <span></span><span></span><span></span>
         </button>
       </div>
@@ -630,71 +634,69 @@ const path = Astro.url.pathname;
   <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
     <ul>
       {navItems.map((item, i) => (
-        <li><a href={item.href} aria-current={item.match(path) ? 'page' : undefined}>
-          <span class="idx">0{i + 1}</span><span translate="no" data-en={item.en}>{item.sv}</span>
+        <li><a href={item.href} aria-current={item.active ? 'page' : undefined}>
+          <span class="idx">0{i + 1}</span><span>{item.label}</span>
         </a></li>
       ))}
     </ul>
     <div class="mm-foot">
       <a href={`mailto:${site.email}`}>{site.email}</a>
       <a href={`https://instagram.com/${site.instagramHandle}`} target="_blank" rel="noopener">@{site.instagramHandle}</a>
-      <button class="mm-lang-btn" id="mmLangBtn" type="button" translate="no">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;flex-shrink:0"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15.5 0 18M12 3c-2.5 2.5-2.5 15.5 0 18"/></svg>
-        <span id="mmLangLabel">English / Svenska</span>
-      </button>
+      <a class="mm-lang-btn" href={altHref} hreflang={other(lang)} lang={other(lang)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" style="width:14px;height:14px;flex-shrink:0"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15.5 0 18M12 3c-2.5 2.5-2.5 15.5 0 18"/></svg>
+        {T('English', 'Svenska')}
+      </a>
     </div>
   </div>
 
   <slot />
 
-  <!-- Google Translate engine (chrome hidden; driven by our own toggle) -->
-  <div id="google_translate_element" aria-hidden="true"></div>
-
   <!-- ─────────── ORDER / REQUEST MODAL (site-wide) ─────────── -->
   <div class="order-overlay" id="orderOverlay" aria-hidden="true">
     <div class="order-modal glass glass-grad lit" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
-      <button class="order-close" id="orderClose" type="button" aria-label="Stäng">×</button>
+      <button class="order-close" id="orderClose" type="button" aria-label={T('Stäng', 'Close')}>×</button>
 
       <div id="orderView">
-        <span class="sec-kicker">Förfrågan</span>
-        <h2 id="orderTitle">Skicka en <em>förfrågan</em></h2>
-        <p class="order-intro">Fyll i formuläret så hör vi av oss. Ingen betalning sker här — detta är en förfrågan.</p>
+        <span class="sec-kicker">{T('Förfrågan', 'Request')}</span>
+        <h2 id="orderTitle">{T('Skicka en', 'Send a')} <em>{T('förfrågan', 'request')}</em></h2>
+        <p class="order-intro">{T('Fyll i formuläret så hör vi av oss. Ingen betalning sker här, det här är en förfrågan.', "Fill in the form and we'll get back to you. No payment is taken here; this is a request.")}</p>
 
         <form class="order-form" id="orderForm">
+          <input type="hidden" name="language" value={lang} />
           <div class="order-field">
-            <label for="of-name">Namn</label>
-            <input type="text" id="of-name" name="name" required autocomplete="name" placeholder="Ditt namn" />
+            <label for="of-name">{T('Namn', 'Name')}</label>
+            <input type="text" id="of-name" name="name" required autocomplete="name" placeholder={T('Ditt namn', 'Your name')} />
           </div>
           <div class="order-field">
-            <label for="of-email">E-post</label>
-            <input type="email" id="of-email" name="email" required autocomplete="email" placeholder="din@epost.se" />
+            <label for="of-email">{T('E-post', 'Email')}</label>
+            <input type="email" id="of-email" name="email" required autocomplete="email" placeholder={T('din@epost.se', 'you@email.com')} />
           </div>
           <div class="order-field">
-            <label for="of-series">Serie</label>
+            <label for="of-series">{T('Serie', 'Series')}</label>
             <select id="of-series" name="series" required>
-              <option value="" disabled selected>Välj serie…</option>
+              <option value="" disabled selected>{T('Välj serie…', 'Choose series…')}</option>
             </select>
           </div>
           <div class="order-field">
-            <label for="of-model">Modell</label>
+            <label for="of-model">{T('Modell', 'Model')}</label>
             <select id="of-model" name="model" required>
-              <option value="" disabled selected>Välj modell…</option>
+              <option value="" disabled selected>{T('Välj modell…', 'Choose model…')}</option>
             </select>
           </div>
           <div class="order-field">
-            <label for="of-message">Meddelande <span style="text-transform:none;letter-spacing:0;color:var(--text3);font-weight:400">(valfritt)</span></label>
-            <textarea id="of-message" name="message" placeholder="Antal par, önskemål, frågor…"></textarea>
+            <label for="of-message">{T('Meddelande', 'Message')} <span style="text-transform:none;letter-spacing:0;color:var(--text3);font-weight:400">{T('(valfritt)', '(optional)')}</span></label>
+            <textarea id="of-message" name="message" placeholder={T('Antal par, önskemål, frågor…', 'Number of pairs, wishes, questions…')}></textarea>
           </div>
-          <button type="submit" class="btn" id="orderSubmit">Skicka förfrågan →</button>
-          <p class="order-err" id="orderErr">Något gick fel. Försök igen eller mejla oss direkt.</p>
+          <button type="submit" class="btn" id="orderSubmit">{T('Skicka förfrågan →', 'Send request →')}</button>
+          <p class="order-err" id="orderErr">{T('Något gick fel. Försök igen eller mejla oss direkt.', 'Something went wrong. Try again or email us directly.')}</p>
         </form>
       </div>
 
       <div class="order-success" id="orderSuccess">
         <div class="tick">✓</div>
-        <h2>Tack!</h2>
-        <p class="order-intro" style="margin-bottom:1.4rem">Vi har tagit emot din förfrågan och hör av oss snart.</p>
-        <button type="button" class="btn btn-ghost" id="orderDone">Stäng</button>
+        <h2>{T('Tack!', 'Thank you!')}</h2>
+        <p class="order-intro" style="margin-bottom:1.4rem">{T('Vi har tagit emot din förfrågan och hör av oss snart.', "We've received your request and will be in touch soon.")}</p>
+        <button type="button" class="btn btn-ghost" id="orderDone">{T('Stäng', 'Close')}</button>
       </div>
     </div>
   </div>
@@ -703,50 +705,51 @@ const path = Astro.url.pathname;
   <div class="cart-overlay" id="cartOverlay" aria-hidden="true">
     <aside class="cart-drawer glass glass-grad lit" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
       <div class="cart-head">
-        <h2 id="cartTitle">Din <em>beställning</em></h2>
-        <button class="order-close" id="cartClose" type="button" aria-label="Stäng">×</button>
+        <h2 id="cartTitle">{T('Din', 'Your')} <em>{T('beställning', 'order')}</em></h2>
+        <button class="order-close" id="cartClose" type="button" aria-label={T('Stäng', 'Close')}>×</button>
       </div>
 
       <div class="cart-scroll">
         <div class="cart-body" id="cartBody"></div>
 
         <div class="cart-summary" id="cartSummary" hidden>
-          <div class="cart-sum-row"><span>Delsumma</span><span id="cartSubtotal">0 SEK</span></div>
-          <div class="cart-sum-row"><span>Frakt</span><span id="cartShipping">0 SEK</span></div>
-          <div class="cart-sum-row"><span>Varav moms</span><span id="cartVat">0 SEK</span></div>
-          <div class="cart-sum-row cart-sum-total"><span>Totalt</span><span id="cartTotalVal">0 SEK</span></div>
+          <div class="cart-sum-row"><span>{T('Delsumma', 'Subtotal')}</span><span id="cartSubtotal">0 SEK</span></div>
+          <div class="cart-sum-row"><span>{T('Frakt', 'Shipping')}</span><span id="cartShipping">0 SEK</span></div>
+          <div class="cart-sum-row"><span>{T('Varav moms', 'Of which VAT')}</span><span id="cartVat">0 SEK</span></div>
+          <div class="cart-sum-row cart-sum-total"><span>{T('Totalt', 'Total')}</span><span id="cartTotalVal">0 SEK</span></div>
           <p class="cart-ship-note" id="cartShipNote"></p>
         </div>
 
         <form class="cart-form" id="cartForm" hidden>
           <input type="hidden" name="_subject" value="Ny beställning från hithappens.se" />
+          <input type="hidden" name="language" value={lang} />
           <input type="hidden" name="order" id="cartOrderLines" />
           <div class="order-field">
-            <label for="cf-name">Namn</label>
-            <input type="text" id="cf-name" name="name" required autocomplete="name" placeholder="Ditt namn" />
+            <label for="cf-name">{T('Namn', 'Name')}</label>
+            <input type="text" id="cf-name" name="name" required autocomplete="name" placeholder={T('Ditt namn', 'Your name')} />
           </div>
           <div class="order-field">
-            <label for="cf-email">E-post</label>
-            <input type="email" id="cf-email" name="email" required autocomplete="email" placeholder="din@epost.se" />
+            <label for="cf-email">{T('E-post', 'Email')}</label>
+            <input type="email" id="cf-email" name="email" required autocomplete="email" placeholder={T('din@epost.se', 'you@email.com')} />
           </div>
           <div class="order-field">
-            <label for="cf-phone">Mobilnummer</label>
-            <input type="tel" id="cf-phone" name="phone" required autocomplete="tel" placeholder="07X-XXX XX XX" />
+            <label for="cf-phone">{T('Mobilnummer', 'Mobile number')}</label>
+            <input type="tel" id="cf-phone" name="phone" required autocomplete="tel" placeholder={T('07X-XXX XX XX', 'Including country code')} />
           </div>
           <div class="order-field">
-            <label for="cf-message">Meddelande <span style="text-transform:none;letter-spacing:0;color:var(--text3);font-weight:400">(valfritt)</span></label>
-            <textarea id="cf-message" name="message" rows="3" placeholder="T.ex. färg på toppar eller andra önskemål"></textarea>
+            <label for="cf-message">{T('Meddelande', 'Message')} <span style="text-transform:none;letter-spacing:0;color:var(--text3);font-weight:400">{T('(valfritt)', '(optional)')}</span></label>
+            <textarea id="cf-message" name="message" rows="3" placeholder={T('T.ex. färg på toppar eller andra önskemål', 'E.g. colour of tips or other wishes')}></textarea>
           </div>
-          <p class="cart-pay-note">Ingen betalning sker nu — vi återkommer med bekräftelse och betalningsuppgifter.</p>
-          <button type="submit" class="btn" id="cartSubmit">Skicka beställning →</button>
-          <p class="order-err" id="cartErr">Något gick fel. Försök igen eller mejla oss direkt.</p>
+          <p class="cart-pay-note">{T('Ingen betalning sker nu. Vi återkommer med bekräftelse och betalningsuppgifter.', "No payment is taken now. We'll get back to you with a confirmation and payment details.")}</p>
+          <button type="submit" class="btn" id="cartSubmit">{T('Skicka beställning →', 'Send order →')}</button>
+          <p class="order-err" id="cartErr">{T('Något gick fel. Försök igen eller mejla oss direkt.', 'Something went wrong. Try again or email us directly.')}</p>
         </form>
 
         <div class="order-success" id="cartSuccess">
           <div class="tick">✓</div>
-          <h2>Tack för din beställning!</h2>
-          <p class="order-intro">Vi återkommer med bekräftelse och betalningsuppgifter.</p>
-          <button type="button" class="btn btn-ghost" id="cartDone">Stäng</button>
+          <h2>{T('Tack för din beställning!', 'Thank you for your order!')}</h2>
+          <p class="order-intro">{T('Vi återkommer med bekräftelse och betalningsuppgifter.', "We'll get back to you with a confirmation and payment details.")}</p>
+          <button type="button" class="btn btn-ghost" id="cartDone">{T('Stäng', 'Close')}</button>
         </div>
       </div>
     </aside>
@@ -754,15 +757,15 @@ const path = Astro.url.pathname;
 
   <footer>
     <div class="footer-inner">
-      <a href="/" class="nav-logo" aria-label="Hit Happens" style="opacity:0.7;font-size:0.95rem">
+      <a href={paths.home(lang)} class="nav-logo" aria-label="Hit Happens" style="opacity:0.7;font-size:0.95rem">
         <svg class="brand-arrow" viewBox="-6 -6 298 314" aria-hidden="true"><polygon points="45,0 285,150 45,302 0,272 170,150 0,30" stroke-width="10" stroke-linejoin="round"/></svg>
         <span class="brand-word" style="color:var(--text2)">Hit Happens</span>
       </a>
       <div class="foot-links">
-        <a href={`mailto:${site.email}`}>{lang === 'sv' ? 'E-post' : 'Email'}</a>
+        <a href={`mailto:${site.email}`}>{T('E-post', 'Email')}</a>
         <a href={`https://instagram.com/${site.instagramHandle}`} target="_blank" rel="noopener">Instagram</a>
       </div>
-      <p>{lang === 'sv' ? site.taglineSv : site.taglineEn}</p>
+      <p>{loc(lang, site, 'tagline')}</p>
     </div>
   </footer>
 
@@ -772,6 +775,11 @@ const path = Astro.url.pathname;
   </script>
 
   <script>
+    // Texts and number format follow the page language
+    const EN = document.documentElement.lang === 'en';
+    const T = (sv: string, en: string) => (EN ? en : sv);
+    const LOCALE = EN ? 'en-GB' : 'sv-SE';
+
     // Mobile menu
     const hamburger = document.getElementById('hamburger');
     const mobileMenu = document.getElementById('mobile-menu');
@@ -850,7 +858,7 @@ const path = Astro.url.pathname;
       });
 
       const fillModels = (seriesName: string, selectModel?: string) => {
-        modelSel.innerHTML = '<option value="" disabled>Välj modell…</option>';
+        modelSel.innerHTML = `<option value="" disabled>${T('Välj modell…', 'Choose model…')}</option>`;
         const found = orderSeriesData.find(s => s.series === seriesName);
         (found ? found.models : []).forEach(m => {
           const o = document.createElement('option');
@@ -900,7 +908,7 @@ const path = Astro.url.pathname;
       orderForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (orderErr) orderErr.classList.remove('show');
-        if (orderSubmit) { orderSubmit.disabled = true; orderSubmit.textContent = 'Skickar…'; }
+        if (orderSubmit) { orderSubmit.disabled = true; orderSubmit.textContent = T('Skickar…', 'Sending…'); }
         try {
           const res = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
             method: 'POST',
@@ -912,17 +920,17 @@ const path = Astro.url.pathname;
           if (orderView) orderView.style.display = 'none';
           if (orderSuccess) orderSuccess.classList.add('show');
           orderForm.reset();
-          modelSel.innerHTML = '<option value="" disabled selected>Välj modell…</option>';
+          modelSel.innerHTML = `<option value="" disabled selected>${T('Välj modell…', 'Choose model…')}</option>`;
         } catch (err) {
           if (orderErr) orderErr.classList.add('show');
         } finally {
-          if (orderSubmit) { orderSubmit.disabled = false; orderSubmit.textContent = 'Skicka förfrågan →'; }
+          if (orderSubmit) { orderSubmit.disabled = false; orderSubmit.textContent = T('Skicka förfrågan →', 'Send request →'); }
         }
       });
     }
 
     // ─────────── CART (add-to-cart, drawer, checkout) ───────────
-    interface CartItem { key: string; series: string; model: string; price: number; color: string; image: string; engraving?: string; qty: number }
+    interface CartItem { key: string; series: string; model: string; price: number; color: string; image: string; engraving?: string; acc?: boolean; qty: number }
     const cartConfig: { shippingCostSek: number; freeShippingPairs: number; vatPercent: number } =
       (window as any).__CART_CONFIG__ || { shippingCostSek: 59, freeShippingPairs: 2, vatPercent: 25 };
     const CART_KEY = 'hh-cart-v1';
@@ -943,8 +951,9 @@ const path = Astro.url.pathname;
 
     function cartTotals() {
       let subtotal = 0, qty = 0, pairs = 0;
-      // Accessories (Övrigt) ship but don't count towards the free-shipping pair threshold
-      cartItems.forEach(it => { subtotal += it.price * it.qty; qty += it.qty; if (it.series !== 'Övrigt') pairs += it.qty; });
+      // Accessories ship but don't count towards the free-shipping pair threshold
+      // (the series check covers carts saved before the acc flag existed)
+      cartItems.forEach(it => { subtotal += it.price * it.qty; qty += it.qty; if (!(it.acc || it.series === 'Övrigt')) pairs += it.qty; });
       const ship = qty === 0 ? 0 : (pairs >= cartConfig.freeShippingPairs ? 0 : cartConfig.shippingCostSek);
       const grand = subtotal + ship;
       const vatFraction = 1 - 1 / (1 + cartConfig.vatPercent / 100);
@@ -961,7 +970,7 @@ const path = Astro.url.pathname;
       if (!cartBody) return;
 
       if (!cartItems.length) {
-        cartBody.innerHTML = '<p class="cart-empty">Din varukorg är tom.</p>';
+        cartBody.innerHTML = `<p class="cart-empty">${T('Din varukorg är tom.', 'Your cart is empty.')}</p>`;
         if (cartSummary) cartSummary.hidden = true;
         if (cartForm) cartForm.hidden = true;
         return;
@@ -973,13 +982,13 @@ const path = Astro.url.pathname;
           <div class="cart-item-info">
             <span class="cart-item-name">${escCart(it.model)}</span>
             <span class="cart-item-series">${escCart(it.series)}</span>
-            ${it.engraving ? `<span class="cart-item-eng">Gravyr: ${escCart(it.engraving)}</span>` : ''}
+            ${it.engraving ? `<span class="cart-item-eng">${T('Gravyr', 'Engraving')}: ${escCart(it.engraving)}</span>` : ''}
           </div>
           <div class="cart-item-right">
-            <span class="cart-item-price">${(it.price * it.qty).toLocaleString('sv-SE')} SEK</span>
+            <span class="cart-item-price">${(it.price * it.qty).toLocaleString(LOCALE)} SEK</span>
             <div class="cart-item-qtyrow">
               <span class="cart-item-qty">× ${it.qty}</span>
-              <button type="button" class="cart-remove" data-remove="${escCart(it.key)}" aria-label="Ta bort ${escCart(it.model)}">×</button>
+              <button type="button" class="cart-remove" data-remove="${escCart(it.key)}" aria-label="${T('Ta bort', 'Remove')} ${escCart(it.model)}">×</button>
             </div>
           </div>
         </div>
@@ -996,20 +1005,20 @@ const path = Astro.url.pathname;
         const vatEl = document.getElementById('cartVat');
         const totalEl = document.getElementById('cartTotalVal');
         const noteEl = document.getElementById('cartShipNote');
-        if (subtotalEl) subtotalEl.textContent = subtotal.toLocaleString('sv-SE') + ' SEK';
-        if (shipEl) shipEl.innerHTML = ship === 0 ? '<span style="color:var(--cream);font-weight:600">Fraktfritt</span>' : ship.toLocaleString('sv-SE') + ' SEK';
-        if (vatEl) vatEl.textContent = vat.toLocaleString('sv-SE') + ' SEK';
-        if (totalEl) totalEl.textContent = grand.toLocaleString('sv-SE') + ' SEK';
+        if (subtotalEl) subtotalEl.textContent = subtotal.toLocaleString(LOCALE) + ' SEK';
+        if (shipEl) shipEl.innerHTML = ship === 0 ? `<span style="color:var(--cream);font-weight:600">${T('Fraktfritt', 'Free shipping')}</span>` : ship.toLocaleString(LOCALE) + ' SEK';
+        if (vatEl) vatEl.textContent = vat.toLocaleString(LOCALE) + ' SEK';
+        if (totalEl) totalEl.textContent = grand.toLocaleString(LOCALE) + ' SEK';
         if (noteEl) {
           noteEl.textContent = ship > 0
-            ? `Lägg till ${cartConfig.freeShippingPairs - pairs} par stockar till för fraktfri frakt.`
+            ? T(`Lägg till ${cartConfig.freeShippingPairs - pairs} par stockar till för fraktfri frakt.`, `Add ${cartConfig.freeShippingPairs - pairs} more ${cartConfig.freeShippingPairs - pairs === 1 ? 'pair' : 'pairs'} of mallets for free shipping.`)
             : '';
         }
       }
       if (cartForm) cartForm.hidden = false;
     }
 
-    function addToCart(item: { key: string; series: string; model: string; price: number; color: string; image: string; engraving: string }) {
+    function addToCart(item: { key: string; series: string; model: string; price: number; color: string; image: string; engraving: string; acc: boolean }) {
       const existing = cartItems.find(it => it.key === item.key);
       if (existing) existing.qty++;
       else cartItems.push({ ...item, qty: 1 });
@@ -1060,6 +1069,7 @@ const path = Astro.url.pathname;
           color: d.color || '#231d16',
           image: d.image || '',
           engraving: d.engraving || '',
+          acc: d.acc === '1',
         });
       });
     });
@@ -1067,12 +1077,12 @@ const path = Astro.url.pathname;
     cartForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const { ship, grand } = cartTotals();
-      const lines = cartItems.map((it, i) => `${i + 1}. ${it.model} (${it.series})${it.engraving ? ` – Gravyr: "${it.engraving}"` : ''} x${it.qty} = ${(it.price * it.qty).toLocaleString('sv-SE')} SEK`).join('\n')
-        + `\n\nFrakt: ${ship === 0 ? 'Fraktfritt' : ship.toLocaleString('sv-SE') + ' SEK'}\nTotalt: ${grand.toLocaleString('sv-SE')} SEK`;
+      const lines = cartItems.map((it, i) => `${i + 1}. ${it.model} (${it.series})${it.engraving ? ` – ${T('Gravyr', 'Engraving')}: "${it.engraving}"` : ''} x${it.qty} = ${(it.price * it.qty).toLocaleString(LOCALE)} SEK`).join('\n')
+        + `\n\n${T('Frakt', 'Shipping')}: ${ship === 0 ? T('Fraktfritt', 'Free shipping') : ship.toLocaleString(LOCALE) + ' SEK'}\n${T('Totalt', 'Total')}: ${grand.toLocaleString(LOCALE)} SEK`;
       const linesInput = document.getElementById('cartOrderLines') as HTMLInputElement | null;
       if (linesInput) linesInput.value = lines;
       cartErr?.classList.remove('show');
-      if (cartSubmit) { cartSubmit.disabled = true; cartSubmit.textContent = 'Skickar…'; }
+      if (cartSubmit) { cartSubmit.disabled = true; cartSubmit.textContent = T('Skickar…', 'Sending…'); }
       try {
         const res = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
           method: 'POST',
@@ -1091,98 +1101,12 @@ const path = Astro.url.pathname;
       } catch (err) {
         cartErr?.classList.add('show');
       } finally {
-        if (cartSubmit) { cartSubmit.disabled = false; cartSubmit.textContent = 'Skicka beställning →'; }
+        if (cartSubmit) { cartSubmit.disabled = false; cartSubmit.textContent = T('Skicka beställning →', 'Send order →'); }
       }
     });
 
     renderCart();
-
-    // ─────────── LANGUAGE TOGGLE (SV ⇄ EN via Google Translate) ───────────
-    const langToggle = document.getElementById('langToggle');
-    const langLabel = document.getElementById('langLabel');
-    const readTrans = () => { const m = document.cookie.match(/(?:^|;\s*)googtrans=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; };
-    const setLang = (target: string) => {
-      const expire = 'expires=Thu, 01 Jan 1970 00:00:00 UTC;';
-      if (target === 'sv') {
-        document.cookie = 'googtrans=;' + expire + 'path=/;';
-        document.cookie = 'googtrans=;' + expire + 'path=/;domain=' + location.hostname + ';';
-        document.cookie = 'googtrans=;' + expire + 'path=/;domain=.' + location.hostname + ';';
-      } else {
-        const v = '/sv/' + target;
-        document.cookie = 'googtrans=' + v + ';path=/;';
-        document.cookie = 'googtrans=' + v + ';path=/;domain=' + location.hostname + ';';
-        document.cookie = 'googtrans=' + v + ';path=/;domain=.' + location.hostname + ';';
-      }
-      location.reload();
-    };
-    const mmLangBtn = document.getElementById('mmLangBtn');
-    const mmLangLabel = document.getElementById('mmLangLabel');
-
-    if (langToggle && langLabel) {
-      const isEn = /\/en$/.test(readTrans());
-      if (isEn) {
-        const gt = document.createElement('script');
-        gt.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-        gt.defer = true;
-        document.head.appendChild(gt);
-      }
-      langLabel.textContent = isEn ? 'SV' : 'EN';
-      langToggle.setAttribute('aria-pressed', String(isEn));
-      langToggle.addEventListener('click', () => setLang(isEn ? 'sv' : 'en'));
-      if (mmLangBtn && mmLangLabel) {
-        mmLangLabel.textContent = isEn ? 'Svenska' : 'English';
-        mmLangBtn.addEventListener('click', () => setLang(isEn ? 'sv' : 'en'));
-      }
-      // Hand-written English for the UI chrome (nav, CTA, footer) so Google
-      // Translate's quirks (e.g. "stock" → "log") never hit these key labels.
-      if (isEn) {
-        document.querySelectorAll('[data-en]').forEach(el => {
-          const en = (el as HTMLElement).dataset.en;
-          if (en) el.textContent = en;
-        });
-
-        // Google Translate mistranslates "stock"/"stockar" (mallet/mallets) as
-        // "log"/"logs" everywhere else on the page. Sweep the live-translated
-        // body and correct it — runs repeatedly since Translate injects text
-        // asynchronously in bursts after load.
-        const fixMalletWord = (s: string) => s
-          .replace(/\bLogs\b/g, 'Mallets').replace(/\blogs\b/g, 'mallets').replace(/\bLOGS\b/g, 'MALLETS')
-          .replace(/\bLog\b/g, 'Mallet').replace(/\blog\b/g, 'mallet').replace(/\bLOG\b/g, 'MALLET');
-        const sweepMalletWord = () => {
-          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-            acceptNode(node) {
-              const p = (node as Text).parentElement;
-              if (!p || p.closest('script, style, [data-en], .notranslate')) return NodeFilter.FILTER_REJECT;
-              return NodeFilter.FILTER_ACCEPT;
-            },
-          });
-          const nodes: Text[] = [];
-          let n: Node | null;
-          while ((n = walker.nextNode())) nodes.push(n as Text);
-          nodes.forEach(node => {
-            const fixed = fixMalletWord(node.nodeValue || '');
-            if (fixed !== node.nodeValue) node.nodeValue = fixed;
-          });
-        };
-        sweepMalletWord();
-        // Google Translate replaces the body's contents wholesale partway through
-        // translating, which silently orphans a MutationObserver bound to it — so
-        // this is backed by a plain interval rather than relying on the observer alone.
-        let malletObserver = new MutationObserver(sweepMalletWord);
-        malletObserver.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-        const malletInterval = setInterval(sweepMalletWord, 600);
-        setTimeout(() => { malletObserver.disconnect(); clearInterval(malletInterval); }, 20000);
-      }
-    }
   </script>
 
-  <script is:inline>
-    window.googleTranslateElementInit = function () {
-      new window.google.translate.TranslateElement(
-        { pageLanguage: 'sv', includedLanguages: 'sv,en', autoDisplay: false },
-        'google_translate_element'
-      );
-    };
-  </script>
 </body>
 </html>

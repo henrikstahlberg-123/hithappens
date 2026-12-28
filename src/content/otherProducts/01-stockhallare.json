@@ -9,11 +9,13 @@
   "options": [
     {
       "label": "5 par",
-      "priceSek": 650
+      "priceSek": 650,
+      "labelEn": "5 pairs"
     },
     {
       "label": "7 par",
-      "priceSek": 800
+      "priceSek": 800,
+      "labelEn": "7 pairs"
     }
   ],
   "status": "order"

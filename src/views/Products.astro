@@ -3,6 +3,10 @@ import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import { getModels } from '../lib/models';
 import { srcsets } from '../lib/images';
+import { paths, tr, loc, other, type Lang } from '../lib/i18n';
+interface Props { lang?: Lang }
+const { lang = 'sv' } = Astro.props;
+const T = tr(lang);
 
 const categories = (await getCollection('productCategories')).sort((a, b) => a.data.order - b.data.order);
 const otherProducts = await getCollection('otherProducts');
@@ -16,7 +20,7 @@ const cards = await Promise.all(categories.map(async c => {
   return {
     ...c.data,
     count: items.length,
-    unit: isOther ? 'produkter' : 'modeller',
+    unit: isOther ? T('produkter', 'products') : T('modeller', 'models'),
     image: items.find(i => i.image)?.image,
     live: isOther ? items.length > 0 : items.some(i => i.price > 0),
   };
@@ -25,10 +29,10 @@ const [featured, ...rest] = cards;
 const cardImg = await srcsets(cards.map(c => c.image), [480, 800, 1200]);
 ---
 
-<Layout title="Produkter">
+<Layout title={T('Produkter', 'Products')} lang={lang} alt={paths.products(other(lang))}>
   <div class="page-hero" style="min-height:auto;padding-bottom:1.5rem">
     <div class="page-hero-inner">
-      <h1>Välj <em>kategori</em></h1>
+      <h1>{T('Välj', 'Choose a')} <em>{T('kategori', 'category')}</em></h1>
     </div>
   </div>
 
@@ -38,7 +42,7 @@ const cardImg = await srcsets(cards.map(c => c.image), [480, 800, 1200]);
         {[featured, ...rest].map((c, i) => {
           const Tag = c.live ? 'a' : 'div';
           return (
-            <Tag href={c.live ? `/kollektioner/${c.key}` : undefined} class:list={['cat', { 'cat--featured': i === 0, 'cat--soon': !c.live }]} style={`--c:${c.color}`}>
+            <Tag href={c.live ? paths.category(lang, c.key) : undefined} class:list={['cat', { 'cat--featured': i === 0, 'cat--soon': !c.live }]} style={`--c:${c.color}`}>
               {c.live && (
                 <div class="cat-img">
                   {c.image
@@ -47,12 +51,12 @@ const cardImg = await srcsets(cards.map(c => c.image), [480, 800, 1200]);
                 </div>
               )}
               <div class="cat-body">
-                {!c.live && <span class="cat-soon">Kommer snart</span>}
-                <h2 class="cat-name" data-en={c.nameEn}>{c.nameSv}</h2>
-                <p class="cat-desc">{c.descSv}</p>
+                {!c.live && <span class="cat-soon">{T('Kommer snart', 'Coming soon')}</span>}
+                <h2 class="cat-name">{loc(lang, c, 'name')}</h2>
+                <p class="cat-desc">{loc(lang, c, 'desc')}</p>
                 {c.live && (
                   <div class="cat-foot">
-                    <span>{c.key === 'ovrigt' ? `${c.count} ${c.unit}` : 'Flera modeller'}</span>
+                    <span>{c.key === 'ovrigt' ? `${c.count} ${c.unit}` : T('Flera modeller', 'Many models')}</span>
                     <span class="cat-go" aria-hidden="true">→</span>
                   </div>
                 )}

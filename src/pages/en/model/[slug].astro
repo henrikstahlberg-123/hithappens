@@ -1,0 +1,15 @@
+---
+import View from '../../../views/Model.astro';
+import { getCollection } from 'astro:content';
+import { getModels } from '../../../lib/models';
+
+export async function getStaticPaths() {
+  const categories = await getCollection('productCategories');
+  const models = await getModels(undefined, 'en');
+  return models.map(model => ({
+    params: { slug: model.slug },
+    props: { model, category: categories.find(c => c.data.key === model.category)!.data },
+  }));
+}
+---
+<View model={Astro.props.model} category={Astro.props.category} lang="en" />

@@ -1,0 +1,28 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ModelGallery from '../components/ModelGallery.astro';
+import type { Model } from '../lib/models';
+import { paths, loc, other, type Lang } from '../lib/i18n';
+
+interface Props {
+  model: Model;
+  category: { key: string; nameSv: string; nameEn: string; descSv: string; descEn: string };
+  lang?: Lang;
+}
+
+const { model, category, lang = 'sv' } = Astro.props;
+---
+
+<Layout title={`${model.name} · ${model.seriesName}`} lang={lang} alt={paths.model(other(lang), model.slug)}>
+  <div class="page-hero" style="min-height:auto;padding-bottom:2rem">
+    <div class="page-hero-inner">
+      <h1>{loc(lang, category, 'name')}</h1>
+      <p>{loc(lang, category, 'desc')}</p>
+    </div>
+  </div>
+
+  <main>
+    <ModelGallery categoryKey={category.key} initialSlug={model.slug} lang={lang} />
+  </main>
+</Layout>
+

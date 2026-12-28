@@ -1,0 +1,86 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+import { srcsets } from '../lib/images';
+import { paths, tr, loc, other, sek, type Lang } from '../lib/i18n';
+
+interface Props { lang?: Lang }
+const { lang = 'sv' } = Astro.props;
+const T = tr(lang);
+
+const merch = (await getCollection('merch')).sort((a, b) => a.data.num.localeCompare(b.data.num));
+const mImg = await srcsets(merch.map(m => m.data.image), [160, 320]);
+const [siteEntry] = await getCollection('settings');
+const site = siteEntry.data;
+
+const freeLabel = (n?: number) =>
+  n === undefined ? '' : n === 0 ? T('Ingår gratis i alla beställningar', 'Included free with every order') : T(`Gratis vid fler än ${n} par`, `Free with more than ${n} pairs`);
+---
+
+<Layout title="Merch" lang={lang} alt={paths.merch(other(lang))}>
+  <div class="page-hero" style="min-height:auto;padding-bottom:1.5rem">
+    <div class="page-hero-inner">
+      <h1>{T('Bär', 'Wear the')} <em>{T('märket', 'brand')}</em></h1>
+      <p>{T('Keps, tygpåse och stickers. Vill du ha flera saker? Skriv alla i samma beställning.', 'Cap, tote bag and stickers. Want more than one thing? Put them all in the same order.')}</p>
+    </div>
+  </div>
+
+  <main>
+    <section class="section merch-sec">
+      <div class="section-inner merch-grid">
+        {merch.map(item => (
+          <article class="glass merch">
+            <div class="merch-img">
+              {item.data.image ? (
+                <img {...mImg[item.data.image]} sizes="120px" alt={loc(lang, item.data, 'name')} loading="lazy" />
+              ) : (
+                <svg class="merch-ph" viewBox="-6 -6 298 314" aria-hidden="true"><polygon points="45,0 285,150 45,302 0,272 170,150 0,30" stroke-width="10" stroke-linejoin="round"/></svg>
+              )}
+            </div>
+            <div class="merch-info">
+              <div class="merch-top">
+                <h2 class="merch-name">{loc(lang, item.data, 'name')}</h2>
+                <span class="merch-price">{sek(lang, item.data.priceSek)}</span>
+              </div>
+              <p class="merch-desc">{loc(lang, item.data, 'desc')}</p>
+              {freeLabel(item.data.freeFromPairs) && <p class="merch-free">{freeLabel(item.data.freeFromPairs)}</p>}
+              <a href={`mailto:${site.email}?subject=${encodeURIComponent(`${T('Merch-beställning', 'Merch order')}: ${loc(lang, item.data, 'name')}`)}`} class="merch-buy">{T('Beställ', 'Order')} <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<style>
+  .merch-sec { padding-top: 0.5rem }
+  .merch-grid { display: grid; grid-template-columns: 1fr; gap: 0.8rem }
+  .merch { display: grid; grid-template-columns: 104px 1fr; gap: 1rem; padding: 0.8rem; align-items: center }
+  .merch-img {
+    aspect-ratio: 1 / 1; border-radius: var(--r-sm); overflow: hidden; background: var(--dark3);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .merch-img img { width: 100%; height: 100%; object-fit: cover; display: block }
+  .merch-ph { width: 30%; height: auto; opacity: 0.22 }
+  .merch-ph polygon { fill: var(--cream); stroke: var(--cream) }
+  .merch-info { min-width: 0; display: flex; flex-direction: column; gap: 0.3rem }
+  .merch-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem }
+  .merch-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: var(--cream); line-height: 1.1; letter-spacing: -0.02em }
+  .merch-price { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; color: var(--cream); white-space: nowrap }
+  .merch-desc { font-size: 0.86rem; color: var(--text2); line-height: 1.5 }
+  .merch-free { font-size: 0.75rem; color: var(--cream2); font-weight: 600 }
+  .merch-free::before { content: '✓ ' }
+  .merch-buy {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; text-decoration: none;
+    font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--page);
+  }
+  .merch-buy span { display: inline-block; transition: transform 0.2s var(--ease) }
+  .merch-buy:hover span { transform: translateX(3px) }
+
+  @media (min-width: 700px) { .merch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem } }
+  @media (min-width: 1060px) {
+    .merch-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+    .merch { grid-template-columns: 120px 1fr; align-items: start }
+  }
+</style>
